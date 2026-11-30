@@ -6,7 +6,7 @@ from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIV
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.views import APIView
-from .permissions import IsModerator
+from common.permissions import IsAuth, IsAnon, CanEditWithIn15Minutes, IsModerator
 
 from .models import Category, Product, Review
 from .serializers import (
@@ -66,7 +66,7 @@ class CategoryDetailAPIView(RetrieveUpdateDestroyAPIView):
 
 
 class ProductListCreateAPIView(ListCreateAPIView):
-    permission_classes = [IsModerator]
+    permission_classes = [IsAuth | IsAnon | IsModerator]
     queryset = Product.objects.select_related('category').all()
     serializer_class = ProductSerializer
     pagination_class = CustomPagination
@@ -86,7 +86,8 @@ class ProductListCreateAPIView(ListCreateAPIView):
             title=title,
             description=description,
             price=price,
-            category=category
+            category=category,
+            owner=request.user
         )
 
         return Response(data=ProductSerializer(product).data,
@@ -94,7 +95,7 @@ class ProductListCreateAPIView(ListCreateAPIView):
 
 
 class ProductDetailAPIView(RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsModerator]
+    permission_classes = [IsAnon | (IsAuth & CanEditWithIn15Minutes) | IsModerator]
     queryset = Product.objects.select_related('category').all()
     serializer_class = ProductSerializer
     lookup_field = 'id'
@@ -152,7 +153,7 @@ class ReviewViewSet(ModelViewSet):
 
 
 class ProductWithReviewsAPIView(APIView):
-    permission_classes = [IsModerator]
+    permission_classes = [IsAnon | IsAuth | IsModerator]
 
     def get(self, request):
         paginator = CustomPagination()
