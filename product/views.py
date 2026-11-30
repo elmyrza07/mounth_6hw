@@ -6,6 +6,7 @@ from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIV
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.views import APIView
+from .permissions import IsModerator
 
 from .models import Category, Product, Review
 from .serializers import (
@@ -65,6 +66,7 @@ class CategoryDetailAPIView(RetrieveUpdateDestroyAPIView):
 
 
 class ProductListCreateAPIView(ListCreateAPIView):
+    permission_classes = [IsModerator]
     queryset = Product.objects.select_related('category').all()
     serializer_class = ProductSerializer
     pagination_class = CustomPagination
@@ -92,6 +94,7 @@ class ProductListCreateAPIView(ListCreateAPIView):
 
 
 class ProductDetailAPIView(RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsModerator]
     queryset = Product.objects.select_related('category').all()
     serializer_class = ProductSerializer
     lookup_field = 'id'
