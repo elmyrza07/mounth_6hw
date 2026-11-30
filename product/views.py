@@ -152,6 +152,8 @@ class ReviewViewSet(ModelViewSet):
 
 
 class ProductWithReviewsAPIView(APIView):
+    permission_classes = [IsModerator]
+
     def get(self, request):
         paginator = CustomPagination()
         products = Product.objects.select_related('category').prefetch_related('reviews').all()
