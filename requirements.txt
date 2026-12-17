@@ -4,6 +4,7 @@ django-dotenv==1.4.2
 django-jazzmin==3.0.1
 django-querycount==0.8.3
 djangorestframework==3.16.0
+djangorestframework-simplejwt==5.5.1
 drf-yasg==1.21.10
 inflection==0.5.1
 packaging==25.0
