@@ -14,12 +14,12 @@ class AuthValidateSerializer(UserBaseSerializer):
 
 
 class RegisterValidateSerializer(UserBaseSerializer):
+    birthdate = serializers.DateField(required=False, allow_null=True)
+
     def validate_email(self, email):
-        try:
-            User.objects.get(email=email)
-        except:
-            return email
-        raise ValidationError('User уже существует!')
+        if CustomUser.objects.filter(email=email).exists():
+            raise ValidationError('User уже существует!')
+        return email
 
 
 class ConfirmationSerializer(serializers.Serializer):
