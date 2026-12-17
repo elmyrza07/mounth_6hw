@@ -2,10 +2,10 @@ from django.db import transaction
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from django.contrib.auth.models import User
 from django.contrib.auth import authenticate
 from rest_framework.authtoken.models import Token
 from rest_framework.generics import CreateAPIView
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .serializers import (
     RegisterValidateSerializer,
@@ -15,6 +15,15 @@ from .serializers import (
 from users.models import ConfirmationCode, CustomUser
 import random
 import string
+
+
+def create_user_jwt(user):
+    refresh = RefreshToken.for_user(user)
+    refresh["birthdate"] = user.birthdate.isoformat() if user.birthdate else None
+    return {
+        "refresh": str(refresh),
+        "access": str(refresh.access_token),
+    }
 
 
 class AuthorizationAPIView(CreateAPIView):
@@ -34,7 +43,7 @@ class AuthorizationAPIView(CreateAPIView):
                 )
 
             token, _ = Token.objects.get_or_create(user=user)
-            return Response(data={'key': token.key})
+            return Response(data={'key': token.key, **create_user_jwt(user)})
 
         return Response(
             status=status.HTTP_401_UNAUTHORIZED,
@@ -51,16 +60,16 @@ class RegistrationAPIView(CreateAPIView):
 
         email = serializer.validated_data['email']
         password = serializer.validated_data['password']
+        birthdate = serializer.validated_data.get('birthdate')
 
-        # Use transaction to ensure data consistency
         with transaction.atomic():
             user = CustomUser.objects.create_user(
                 email=email,
                 password=password,
+                birthdate=birthdate,
                 is_active=False
             )
 
-            # Create a random 6-digit code
             code = ''.join(random.choices(string.digits, k=6))
 
             ConfirmationCode.objects.create(
@@ -92,6 +101,7 @@ class ConfirmUserAPIView(CreateAPIView):
             user.save()
 
             token, _ = Token.objects.get_or_create(user=user)
+            jwt_tokens = create_user_jwt(user)
 
             ConfirmationCode.objects.filter(user=user).delete()
 
@@ -99,6 +109,7 @@ class ConfirmUserAPIView(CreateAPIView):
             status=status.HTTP_200_OK,
             data={
                 'message': 'User аккаунт успешно активирован',
-                'key': token.key
+                'key': token.key,
+                **jwt_tokens
             }
         )
